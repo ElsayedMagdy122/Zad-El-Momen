@@ -17,7 +17,7 @@ actual class AudioPipeline actual constructor() {
         const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
         const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
 
-        const val CHUNK_MS = 480
+        const val CHUNK_MS = 240
         const val BYTES_PER_SAMPLE = 2
         const val SAMPLES_PER_CHUNK = (SAMPLE_RATE * CHUNK_MS) / 1000
         const val RECORD_CHUNK_BYTES = SAMPLES_PER_CHUNK * BYTES_PER_SAMPLE
