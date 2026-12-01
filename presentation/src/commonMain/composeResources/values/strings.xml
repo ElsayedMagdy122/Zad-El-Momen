@@ -569,4 +569,6 @@
     <string name="recitation_rating_good_msg">Recitation completed. Reviewing omitted or mistaken words is recommended.</string>
     <string name="recitation_rating_retry_title">Blessed Effort &amp; Rewarded Attempt</string>
     <string name="recitation_rating_retry_msg">Continue repeating and reviewing to solidify the verses and master memorization.</string>
+    <string name="recitation_notification_permission_title">Notification Permission Required</string>
+    <string name="recitation_notification_permission_desc">To notify you of download progress and alerts.</string>
 </resources>

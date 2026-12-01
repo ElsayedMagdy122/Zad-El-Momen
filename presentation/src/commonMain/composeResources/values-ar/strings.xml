@@ -581,4 +581,6 @@
     <string name="recitation_rating_good_msg">أتممت المراجعة بنجاح، يُنصح بمراجعة المواضع التي سقطت أو أخطأت فيها لتثبيت الحفظ.</string>
     <string name="recitation_rating_retry_title">محاولة مباركة ومأجورة</string>
     <string name="recitation_rating_retry_msg">استمر في التكرار والمراجعة لتثبيت الآيات الكريمة وإتقان حفظها بإذن الله.</string>
+    <string name="recitation_notification_permission_title">إذن الإشعارات مطلوب</string>
+    <string name="recitation_notification_permission_desc">لتنبيهك بتقدم التنزيل والتنبيهات.</string>
 </resources>
