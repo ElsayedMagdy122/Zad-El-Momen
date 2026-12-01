@@ -27,9 +27,10 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         var isSettingsLoaded = false
+        val startTime = System.currentTimeMillis()
 
         splashScreen.setKeepOnScreenCondition {
-            !isSettingsLoaded
+            !isSettingsLoaded && (System.currentTimeMillis() - startTime < 1500L)
         }
 
         enableEdgeToEdge()
