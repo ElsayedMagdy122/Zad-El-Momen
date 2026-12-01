@@ -34,7 +34,7 @@ class HighlightingViewModel(
     private val settingsRepository: SettingsRepository,
     private val audioPipeline: AudioPipeline,
     private val sherpaEngine: SherpaEngine,
-    assetReader: suspend (String) -> String
+    private val quranRepository: QuranRepository
 ) : ViewModel() {
 
     val hasSeenDisclaimerFlow: Flow<Boolean> = settingsRepository.observeHasSeenRecitationDisclaimer()
@@ -45,7 +45,6 @@ class HighlightingViewModel(
         }
     }
 
-    private val quranRepository = QuranRepository(assetReader)
     private val tokenProcessor = AsrTokenProcessor()
 
     private val _uiState = MutableStateFlow(RecitationUiState())

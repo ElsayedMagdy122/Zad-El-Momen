@@ -54,20 +54,24 @@ val presentationModule = module {
     viewModelOf(::CompanionViewModel)
     viewModelOf(::NotificationsViewModel)
 
+    single<suspend (String) -> String>(named("asset_reader")) {
+        { fileName ->
+            Res.readBytes("files/$fileName").decodeToString()
+        }
+    }
+
+    single {
+        dev.sayed.mehrabalmomen.data.recitation.data.QuranRepository(get(named("asset_reader")))
+    }
+
     viewModel {
         HighlightingViewModel(
             modelDownloader = get(),
             settingsRepository = get(),
             audioPipeline = get(),
             sherpaEngine = get(),
-            assetReader = get(named("asset_reader"))
+            quranRepository = get()
         )
-    }
-
-    single<suspend (String) -> String>(named("asset_reader")) {
-        { fileName ->
-            Res.readBytes("files/$fileName").decodeToString()
-        }
     }
 
     single<AzkarLocalDataSource> {
