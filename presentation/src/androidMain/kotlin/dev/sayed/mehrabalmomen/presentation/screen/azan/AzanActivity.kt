@@ -23,6 +23,7 @@ import dev.sayed.mehrabalmomen.domain.model.AppSettings
 import dev.sayed.mehrabalmomen.domain.repository.settings.SettingsRepository
 import dev.sayed.mehrabalmomen.presentation.base.LocalAppLocale
 import dev.sayed.mehrabalmomen.presentation.base.MainActivity
+import dev.sayed.mehrabalmomen.presentation.base.setAppLocale
 import dev.sayed.mehrabalmomen.presentation.service.PrayerAlarmService
 import dev.sayed.mehrabalmomen.presentation.utils.Constants.ACTION_STOP_AZAN_UI
 import dev.sayed.mehrabalmomen.presentation.utils.Constants.PRAYER_NAME_KEY
@@ -58,7 +59,11 @@ class AzanActivity : ComponentActivity() {
             val appSettings by settingsRepository.observeAppSettings()
                 .collectAsState(initial = null)
 
-            val currentSettings = appSettings ?: return@setContent
+            val currentSettings = appSettings
+            val language = currentSettings?.language ?: AppSettings.Language.ARABIC
+            setAppLocale(language)
+
+            if (currentSettings == null) return@setContent
 
             val isDark = when (currentSettings.theme) {
                 AppSettings.Theme.SYSTEM -> isSystemInDarkTheme()
@@ -67,10 +72,10 @@ class AzanActivity : ComponentActivity() {
             }
 
             CompositionLocalProvider(
-                LocalAppLocale provides currentSettings.language
+                LocalAppLocale provides language
             ) {
                 MehrabTheme(
-                    language = currentSettings.language,
+                    language = language,
                     isDarkTheme = isDark
                 ) {
                     val state by azanViewModel.state.collectAsState()
