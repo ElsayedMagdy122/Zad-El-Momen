@@ -43,19 +43,14 @@ import zadelmomen.presentation.generated.resources.background_permission_desc
 import zadelmomen.presentation.generated.resources.battery_optimization
 import zadelmomen.presentation.generated.resources.battery_optimization_description
 import zadelmomen.presentation.generated.resources.battery_settings_title
-import zadelmomen.presentation.generated.resources.ic_protected_privacy
 import zadelmomen.presentation.generated.resources.ic_warning
-import zadelmomen.presentation.generated.resources.overlay_permission_description
-import zadelmomen.presentation.generated.resources.overlay_permission_title
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BatteryOptimizationBottomSheet(
     isBatteryOptimizationEnabled: Boolean,
-    isOverlayPermissionGranted: Boolean,
     batteryInstructions: List<String>,
     onOpenBatterySettings: () -> Unit,
-    onOpenOverlaySettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -66,9 +61,9 @@ fun BatteryOptimizationBottomSheet(
         isVisible = true
     }
 
-    // Auto dismiss if all permissions are granted
-    LaunchedEffect(isBatteryOptimizationEnabled, isOverlayPermissionGranted) {
-        if (!isBatteryOptimizationEnabled && isOverlayPermissionGranted) {
+    // Auto dismiss if battery optimization permission is resolved
+    LaunchedEffect(isBatteryOptimizationEnabled) {
+        if (!isBatteryOptimizationEnabled) {
             coroutineScope.launch {
                 sheetState.hide()
                 onDismiss()
@@ -129,27 +124,6 @@ fun BatteryOptimizationBottomSheet(
                         coroutineScope.launch {
                             sheetState.hide()
                             onOpenBatterySettings()
-                            onDismiss()
-                        }
-                    }
-                )
-            }
-
-            // Overlay Permission Item
-            AnimatedVisibility(
-                visible = !isOverlayPermissionGranted,
-                enter = fadeIn(tween(300)) + expandVertically(tween(300)),
-                exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
-            ) {
-                PermissionItem(
-                    icon = Res.drawable.ic_protected_privacy,
-                    title = Res.string.overlay_permission_title,
-                    description = Res.string.overlay_permission_description,
-                    isGranted = false,
-                    onClick = {
-                        coroutineScope.launch {
-                            sheetState.hide()
-                            onOpenOverlaySettings()
                             onDismiss()
                         }
                     }

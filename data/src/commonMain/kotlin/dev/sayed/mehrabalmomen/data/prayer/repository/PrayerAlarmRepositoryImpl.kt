@@ -18,11 +18,6 @@ class PrayerAlarmRepositoryImpl(
 ) : PrayerAlarmRepository {
 
     override fun reschedule(prayers: List<PrayerAlarm>): RescheduleResult {
-
-        if (!alarmScheduler.hasPermission()) {
-            return RescheduleResult.PermissionRequired
-        }
-
         scheduleEnabledPrayerAlarms(prayers)
         scheduleMidnight()
         return RescheduleResult.Success

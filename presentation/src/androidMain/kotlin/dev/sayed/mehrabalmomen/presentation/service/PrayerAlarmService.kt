@@ -6,14 +6,17 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import dev.sayed.mehrabalmomen.domain.entity.prayer.Prayer
 import dev.sayed.mehrabalmomen.domain.model.audio.AudioPlayerStatus
 import dev.sayed.mehrabalmomen.domain.model.audio.AudioSource
 import dev.sayed.mehrabalmomen.domain.repository.audio.AudioPlayer
 import dev.sayed.mehrabalmomen.domain.repository.settings.SettingsRepository
+import dev.sayed.mehrabalmomen.presentation.screen.azan.AzanActivity
 import dev.sayed.mehrabalmomen.presentation.utils.Constants.ACTION_STOP_AZAN
 import dev.sayed.mehrabalmomen.presentation.utils.Constants.ACTION_STOP_AZAN_UI
 import dev.sayed.mehrabalmomen.presentation.utils.Constants.PRAYER_NAME_KEY
@@ -27,12 +30,37 @@ class PrayerAlarmService : Service() {
     private val audioPlayer: AudioPlayer by inject()
     private val settingsRepository: SettingsRepository by inject()
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?) = null
 
     override fun onCreate() {
         super.onCreate()
         instance = this
+        acquireWakeLock()
+    }
+
+    private fun acquireWakeLock() {
+        try {
+            val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+            wakeLock = powerManager?.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "ZadElMomen:PrayerAlarmServiceWakeLock"
+            )?.apply {
+                acquire(300_000L) // 5 minutes max
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseWakeLock() {
+        try {
+            if (wakeLock?.isHeld == true) {
+                wakeLock?.release()
+            }
+        } catch (_: Exception) {
+        }
+        wakeLock = null
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -51,6 +79,21 @@ class PrayerAlarmService : Service() {
         startForeground(NOTIFICATION_ID, createSilentNotification(prayerEnum, prayerName, prayerTimeMillis))
 
         playAzan()
+
+        try {
+            val azanActivityIntent = Intent(this, AzanActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                )
+                putExtra(PRAYER_NAME_KEY, prayerName)
+                putExtra(PRAYER_TIME_MILLIS_KEY, prayerTimeMillis)
+            }
+            startActivity(azanActivityIntent)
+        } catch (_: Exception) {
+        }
 
         return START_NOT_STICKY
     }
@@ -82,6 +125,7 @@ class PrayerAlarmService : Service() {
         } catch (_: Exception) {
         }
 
+        releaseWakeLock()
         stopSelf()
     }
 
@@ -89,15 +133,17 @@ class PrayerAlarmService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 SILENT_AZAN_CHANNEL_ID,
-                "صوت الأذان",
+                "أذان الصلاة",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 setSound(null, null)
-                enableVibration(false)
+                enableVibration(true)
                 enableLights(true)
-                setShowBadge(false)
+                setShowBadge(true)
+                setBypassDnd(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
     }
 
@@ -117,7 +163,7 @@ class PrayerAlarmService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val fullScreenIntent = Intent(this, dev.sayed.mehrabalmomen.presentation.screen.azan.AzanActivity::class.java).apply {
+        val fullScreenIntent = Intent(this, AzanActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -138,11 +184,12 @@ class PrayerAlarmService : Service() {
 
         return NotificationCompat.Builder(this, SILENT_AZAN_CHANNEL_ID)
             .setContentTitle(title)
-            .setContentText("جارٍ تشغيل أذان ${prayerEnum.getDisplayName()}")
+            .setContentText("حان الآن موعد أذان ${prayerEnum.getDisplayName()}")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setFullScreenIntent(fullScreenPendingIntent, true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
             .setSilent(true)
@@ -180,6 +227,7 @@ class PrayerAlarmService : Service() {
         instance = null
         audioPlayer.setVolume(1f)
         audioPlayer.release()
+        releaseWakeLock()
         serviceScope.cancel()
         super.onDestroy()
     }

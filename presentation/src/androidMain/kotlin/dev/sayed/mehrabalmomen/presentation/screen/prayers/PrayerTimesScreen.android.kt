@@ -243,13 +243,9 @@ actual fun PrayerTimesScreen(
     if (state.showBatteryDialog) {
         BatteryOptimizationBottomSheet(
             isBatteryOptimizationEnabled = state.isBatteryOptimizationEnabled,
-            isOverlayPermissionGranted = state.isOverlayPermissionGranted,
             batteryInstructions = state.batteryInstructions,
             onOpenBatterySettings = {
                 viewModel.onOpenSettingsClicked()
-            },
-            onOpenOverlaySettings = {
-                viewModel.onOpenOverlaySettingsClicked()
             },
             onDismiss = viewModel::onDismissBatteryDialog
         )

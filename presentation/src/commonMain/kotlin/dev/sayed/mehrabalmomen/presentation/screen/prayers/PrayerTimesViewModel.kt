@@ -151,28 +151,15 @@ class PrayerTimesViewModel(
         val isExactAlarmMissing = permissionProvider.isExactAlarmPermissionRequired() && !permissionProvider.canScheduleExactAlarms()
         val isNotificationMissing = permissionProvider.isNotificationPermissionRequired() && !permissionProvider.hasNotificationPermission()
         val isBatteryOptimizationMissing = !permissionProvider.isIgnoringBatteryOptimizations()
-        val hasMissingPermissions = isExactAlarmMissing || isNotificationMissing || isBatteryOptimizationMissing
 
-        if (!hasMissingPermissions) {
-            isBottomSheetDismissedByUser = false
-            updateState {
-                it.copy(
-                    showAlarmPermissionBottomSheet = false,
-                    isNotificationPermissionMissing = false,
-                    isExactAlarmPermissionMissing = false,
-                    isBatteryOptimizationMissing = false
-                )
-            }
-            scheduleAlarmsIfNeeded()
-        } else {
-            updateState {
-                it.copy(
-                    isNotificationPermissionMissing = isNotificationMissing,
-                    isExactAlarmPermissionMissing = isExactAlarmMissing,
-                    isBatteryOptimizationMissing = isBatteryOptimizationMissing
-                )
-            }
+        updateState {
+            it.copy(
+                isNotificationPermissionMissing = isNotificationMissing,
+                isExactAlarmPermissionMissing = isExactAlarmMissing,
+                isBatteryOptimizationMissing = isBatteryOptimizationMissing
+            )
         }
+        scheduleAlarmsIfNeeded()
     }
 
     fun onGrantNotificationPermission() {
@@ -233,14 +220,9 @@ class PrayerTimesViewModel(
                 val notifications = notificationsRepository.observeAll().first()
                 val zone = TimeZone.currentSystemDefault()
 
-                val isExactAlarmMissing = permissionProvider.isExactAlarmPermissionRequired() && !permissionProvider.canScheduleExactAlarms()
-                val isNotificationMissing = permissionProvider.isNotificationPermissionRequired() && !permissionProvider.hasNotificationPermission()
-                val isBatteryOptimizationMissing = !permissionProvider.isIgnoringBatteryOptimizations()
-                val hasMissingPermissions = isExactAlarmMissing || isNotificationMissing || isBatteryOptimizationMissing
-
                 val prayerUiStates = prayers.map { prayer ->
                     prayer.toPrayerUiState(zone).copy(
-                        isNotificationEnabled = if (hasMissingPermissions) false else (notifications[prayer.name] ?: true),
+                        isNotificationEnabled = notifications[prayer.name] ?: true,
                         isUpComing = prayer.name == nextPrayer.name
                     )
                 }
