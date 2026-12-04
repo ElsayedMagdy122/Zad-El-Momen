@@ -178,6 +178,7 @@ class HighlightingViewModel(
                 }
                 sherpaEngine.initialize()
                 quranRepository.loadData()
+                _uiState.update { it.copy(isLoading = false) }
             } finally {
                 initDeferred.complete(Unit)
             }
@@ -226,7 +227,8 @@ class HighlightingViewModel(
                                 isDownloadingModel = false,
                                 isProcessingModel = false,
                                 showDownloadDialog = false,
-                                downloadError = null
+                                downloadError = null,
+                                isLoading = false
                             )
                         }
                         sherpaEngine.initialize()

@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,30 +71,24 @@ fun Tasmee3Screen(
     val hasSeenDisclaimer by viewModel.hasSeenDisclaimerFlow.collectAsStateWithLifecycle(initialValue = true)
     var showDisclaimerDialog by remember { mutableStateOf(false) }
 
+    LaunchedEffect(surahId, startAyah, endAyah) {
+        viewModel.setTargetSurah(surahId, surahName, startAyah, endAyah)
+    }
+
     val audioPermissionHandler = rememberAudioPermissionHandler(
         onPermissionGranted = {
             viewModel.startRecitationSession()
         }
     )
 
-    LaunchedEffect(hasSeenDisclaimer) {
-        if (!hasSeenDisclaimer) {
+    val isDownloadRequired = uiState.showDownloadDialog || uiState.isDownloadingModel || uiState.isProcessingModel || uiState.downloadError != null
+    val isContentLoading = uiState.isLoading || uiState.verses.isEmpty()
+
+    LaunchedEffect(hasSeenDisclaimer, isDownloadRequired) {
+        if (!hasSeenDisclaimer && !isDownloadRequired) {
             showDisclaimerDialog = true
         }
     }
-
-    LaunchedEffect(surahId, startAyah, endAyah) {
-        viewModel.setTargetSurah(surahId, surahName, startAyah, endAyah)
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            viewModel.stopRecitationSession()
-        }
-    }
-
-    val isDownloadRequired = uiState.showDownloadDialog || uiState.isDownloadingModel || uiState.isProcessingModel || uiState.downloadError != null
-    val isContentLoading = uiState.isLoading || uiState.verses.isEmpty()
 
     val isCustomRange = startAyah > 1 || endAyah != -1
     val endDisplay = if (endAyah > 0) endAyah else uiState.verses.lastOrNull()?.ayah ?: ""

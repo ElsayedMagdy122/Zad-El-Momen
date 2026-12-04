@@ -1,14 +1,10 @@
 package dev.sayed.mehrabalmomen.presentation.screen.quran.tasmee3.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,19 +57,7 @@ fun Tasmee3MushafSection(
     val isCursorInThisChunk = activeCursor in chunkStartIndex..(chunkEndIndex + 1)
     val localCursor = if (isCursorInThisChunk) activeCursor else -1
 
-    val appearAlpha = remember { Animatable(1f) }
-    LaunchedEffect(localCursor) {
-        if (localCursor > 0) {
-            appearAlpha.snapTo(0.60f)
-            appearAlpha.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
-            )
-        }
-    }
-
-    val currentAlpha = appearAlpha.value
-    val annotatedMushafText = remember(verses, chunkStatuses, localCursor, currentAlpha) {
+    val annotatedMushafText = remember(verses, chunkStatuses, localCursor) {
         buildAnnotatedString {
             verses.forEach { verse ->
                 verse.displayWords.forEachIndexed { wordIdx, word ->
@@ -84,7 +68,6 @@ fun Tasmee3MushafSection(
                     val status = chunkStatuses[globalIdx] ?: WordStatus.NONE
 
                     val isRevealed = status != WordStatus.NONE
-                    val isJustSpoken = (localCursor > 0 && globalIdx == localCursor - 1)
 
                     pushStringAnnotation(tag = "WORD_CLICK", annotation = "$globalIdx|$cleanWord")
 
@@ -93,12 +76,11 @@ fun Tasmee3MushafSection(
                             WordStatus.GREEN -> Color(0xFF2E7D32)
                             WordStatus.YELLOW -> Color(0xFFD48806)
                             WordStatus.RED -> Color(0xFFD32F2F)
-                            else -> primaryColor
+                            WordStatus.NONE -> primaryColor
                         }
-                        val wordAlpha = if (isJustSpoken) currentAlpha else 1f
                         withStyle(
                             SpanStyle(
-                                color = wordColor.copy(alpha = wordAlpha),
+                                color = wordColor,
                                 fontWeight = FontWeight.Bold
                             )
                         ) {
