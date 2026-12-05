@@ -10,15 +10,17 @@ import dev.sayed.mehrabalmomen.domain.repository.prayer.PrayerRepository
 import dev.sayed.mehrabalmomen.domain.repository.settings.SettingsRepository
 import dev.sayed.mehrabalmomen.domain.utils.Logger
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /**
  * Use case responsible for coordinating the calculation and scheduling of prayer alarms.
- * It retrieves the user's prayer settings, calculates daily times, and persists the alarms.
+ * It retrieves the user's prayer settings, calculates daily times, and persists a 7-day rolling window of alarms.
  */
 @OptIn(ExperimentalTime::class)
 class PrayerSchedulingUseCase(
@@ -30,16 +32,25 @@ class PrayerSchedulingUseCase(
 ) {
 
     /**
-     * Re-calculates and schedules all prayer alarms for the current day.
+     * Re-calculates and schedules all prayer alarms for a rolling window of 7 days ahead (today + 6 days).
+     * Scheduling a multi-day rolling window ensures prayer alarms remain set even if midnight rollover triggers
+     * are delayed by system Doze or background execution restrictions.
      */
     suspend fun rescheduleTodayPrayerAlarms(): RescheduleResult {
         val today = Clock.System.todayIn(TimeZone.Companion.currentSystemDefault())
-        val prayers = getDailyPrayers(today)
-        val alarms = setupAlarms(prayers)
-        return schedulerRepository.reschedule(alarms)
+        val allAlarms = mutableListOf<PrayerAlarm>()
+
+        for (dayOffset in 0..6) {
+            val date = today.plus(dayOffset, DateTimeUnit.DAY)
+            val prayers = getDailyPrayers(date)
+            val alarms = setupAlarmsForDate(prayers, dayOffset)
+            allAlarms.addAll(alarms)
+        }
+
+        return schedulerRepository.reschedule(allAlarms)
     }
 
-    private suspend fun getDailyPrayers(today: LocalDate): List<Prayer> {
+    private suspend fun getDailyPrayers(date: LocalDate): List<Prayer> {
         val settings = settingsRepository.observeAppSettings().first().prayerSettings
         return prayerRepository.getDailyPrayers(
             madhab = settings.madhab,
@@ -48,30 +59,38 @@ class PrayerSchedulingUseCase(
                 latitude = settings.location.latitude,
                 longitude = settings.location.longitude,
             ),
-            date = today
+            date = date
         )
     }
 
-    private suspend fun setupAlarms(prayers: List<Prayer>): List<PrayerAlarm> {
+    private suspend fun setupAlarmsForDate(prayers: List<Prayer>, dayOffset: Int): List<PrayerAlarm> {
         val notifications = notificationsRepository.observeAll().first()
         return prayers.map { prayer ->
             PrayerAlarm(
-                id = prayer.name.alarmId(),
+                id = prayer.name.alarmId(dayOffset),
                 name = prayer.name,
                 timeMillis = prayer.time.toEpochMilliseconds(),
                 enabled = notifications[prayer.name] ?: true
             ).apply {
-                logger.d("AZAN_DEBUG", "PrayerAlarm: $this")
+                logger.d("AZAN_DEBUG", "PrayerAlarm (dayOffset=$dayOffset): $this")
             }
         }
     }
 
-    /** Maps a prayer name to a unique integer ID used for system alarms. */
-    private fun Prayer.PrayerName.alarmId(): Int = when (this) {
-        Prayer.PrayerName.FAJR -> 10
-        Prayer.PrayerName.ZUHR -> 20
-        Prayer.PrayerName.ASR -> 30
-        Prayer.PrayerName.MAGHRIB -> 40
-        Prayer.PrayerName.ISHA -> 50
+    /**
+     * Maps a prayer name and day offset to a unique integer ID used for system alarms.
+     * Day 0 (today): 10, 20, 30, 40, 50
+     * Day 1 (tomorrow): 110, 120, 130, 140, 150
+     * ...
+     */
+    private fun Prayer.PrayerName.alarmId(dayOffset: Int): Int {
+        val baseId = when (this) {
+            Prayer.PrayerName.FAJR -> 10
+            Prayer.PrayerName.ZUHR -> 20
+            Prayer.PrayerName.ASR -> 30
+            Prayer.PrayerName.MAGHRIB -> 40
+            Prayer.PrayerName.ISHA -> 50
+        }
+        return (dayOffset * 100) + baseId
     }
 }

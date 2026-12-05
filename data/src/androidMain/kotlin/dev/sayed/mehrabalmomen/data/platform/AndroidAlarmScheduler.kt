@@ -37,24 +37,28 @@ class AndroidAlarmScheduler(
 
         try {
             when {
-                task is AlarmTask.Prayer -> {
-                    val showIntent = PendingIntent.getActivity(
-                        context,
-                        requestCode,
-                        Intent().apply {
-                            setClassName(context, "dev.sayed.mehrabalmomen.presentation.screen.azan.AzanActivity")
-                            action = "dev.sayed.mehrabalmomen.ACTION_AZAN_UI_$requestCode"
-                            data = Uri.parse("azan://alarm/$requestCode")
-                            addFlags(
-                                Intent.FLAG_ACTIVITY_NEW_TASK or
-                                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                        Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            )
-                            putExtra("PRAYER_NAME", task.prayerName)
-                            putExtra("PRAYER_TIME_MILLIS", task.prayerTimeMillis)
-                        },
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
+                task is AlarmTask.Prayer || task is AlarmTask.DailyRefresh -> {
+                    val showIntent = if (task is AlarmTask.Prayer) {
+                        PendingIntent.getActivity(
+                            context,
+                            requestCode,
+                            Intent().apply {
+                                setClassName(context, "dev.sayed.mehrabalmomen.presentation.screen.azan.AzanActivity")
+                                action = "dev.sayed.mehrabalmomen.ACTION_AZAN_UI_$requestCode"
+                                data = Uri.parse("azan://alarm/$requestCode")
+                                addFlags(
+                                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                )
+                                putExtra("PRAYER_NAME", task.prayerName)
+                                putExtra("PRAYER_TIME_MILLIS", task.prayerTimeMillis)
+                            },
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    } else {
+                        pendingIntent
+                    }
                     alarmManager.setAlarmClock(
                         AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
                         pendingIntent
