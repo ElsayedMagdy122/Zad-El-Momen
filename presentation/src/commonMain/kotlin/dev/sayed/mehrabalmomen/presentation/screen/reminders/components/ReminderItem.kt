@@ -54,7 +54,6 @@ import zadelmomen.presentation.generated.resources.Res
 import zadelmomen.presentation.generated.resources.ic_calendar_small
 import zadelmomen.presentation.generated.resources.ic_clock_small
 import zadelmomen.presentation.generated.resources.ic_close
-import zadelmomen.presentation.generated.resources.ic_pencil_edit
 import zadelmomen.presentation.generated.resources.remove
 
 @Composable
@@ -107,9 +106,10 @@ fun ReminderItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(Theme.color.surfaces.surfaceLow)
-            .padding(16.dp)
+            .clickable(onClick = onEditClick)
+            .padding(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -118,18 +118,18 @@ fun ReminderItem(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f, fill = false)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(Theme.color.surfaces.surfaceHigh),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(20.dp),
                         painter = painterResource(icon.resource),
                         contentDescription = null,
                         tint = Theme.color.primary.primary
@@ -139,7 +139,7 @@ fun ReminderItem(
                 Text(
                     text = title.asString(),
                     color = Theme.color.primary.shadePrimary,
-                    style = Theme.textStyle.title.small,
+                    style = Theme.textStyle.label.medium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -157,32 +157,28 @@ fun ReminderItem(
                 text = descriptionText,
                 color = Theme.color.secondary.shadeSecondary,
                 style = Theme.textStyle.body.small,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 6.dp, start = 46.dp),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
 
         Row(
-            modifier = Modifier.padding(top = 10.dp),
+            modifier = Modifier
+                .padding(top = 8.dp, start = 46.dp)
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    (onTimeClick ?: onEditClick)()
-                }
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_clock_small),
                     contentDescription = null,
                     tint = Theme.color.secondary.shadeSecondary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = timeBadgeText,
@@ -193,67 +189,18 @@ fun ReminderItem(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    (onRecurrenceClick ?: onEditClick)()
-                }
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_calendar_small),
                     contentDescription = null,
                     tint = Theme.color.secondary.shadeSecondary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = recurrenceLabel,
                     color = Theme.color.secondary.shadeSecondary,
                     style = Theme.textStyle.label.small
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .padding(top = 14.dp, bottom = 12.dp)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Theme.color.surfaces.surfaceHigh)
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = if (config.isEnabled) "مفعّل" else "معطّل",
-                color = if (config.isEnabled) Theme.color.secondary.shadeSecondary else Theme.color.semantic.disabled,
-                style = Theme.textStyle.label.small
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    onEditClick()
-                }
-            ) {
-                Text(
-                    text = "تعديل التذكير",
-                    color = Theme.color.primary.shadePrimary,
-                    style = Theme.textStyle.label.small
-                )
-                Icon(
-                    painter = painterResource(Res.drawable.ic_pencil_edit),
-                    contentDescription = "تعديل التذكير",
-                    tint = Theme.color.primary.shadePrimary,
-                    modifier = Modifier.size(14.dp)
                 )
             }
         }
