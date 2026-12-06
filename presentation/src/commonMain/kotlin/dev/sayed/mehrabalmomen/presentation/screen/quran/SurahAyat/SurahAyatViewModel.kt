@@ -207,8 +207,8 @@ class SurahAyatViewModel(
                         timings = timings,
                         currentRepeatIteration = 0,
                         currentAudioAyahId = ayahId,
-                        selectedAyaId = ayahId,
-                        scrollToAyaId = ayahId,
+                        selectedAyaId = if (isAutomaticLoad && targetAyahId == null) null else ayahId,
+                        scrollToAyaId = if (isAutomaticLoad && targetAyahId == null) null else ayahId,
                         currentAudioUrl = track?.audioUrl,
                         isAudioLoading = if (autoPlay && track != null) it.isAudioLoading else false
                     )
