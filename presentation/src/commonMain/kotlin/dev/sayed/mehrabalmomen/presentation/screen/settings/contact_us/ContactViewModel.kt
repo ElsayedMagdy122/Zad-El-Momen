@@ -1,5 +1,6 @@
 package dev.sayed.mehrabalmomen.presentation.screen.settings.contact_us
 
+import dev.sayed.mehrabalmomen.domain.repository.platform.DeviceInfoProvider
 import dev.sayed.mehrabalmomen.presentation.base.BaseViewModel
 import zadelmomen.presentation.generated.resources.Res
 import zadelmomen.presentation.generated.resources.email_address
@@ -12,7 +13,9 @@ import zadelmomen.presentation.generated.resources.ic_youtube
 import zadelmomen.presentation.generated.resources.youtube
 import zadelmomen.presentation.generated.resources.youtube_value
 
-class ContactViewModel :
+class ContactViewModel(
+    private val deviceInfoProvider: DeviceInfoProvider
+) :
     BaseViewModel<ContactUsUiState, ContactEffect>(
         ContactUsUiState(
             items = listOf(
@@ -42,10 +45,11 @@ class ContactViewModel :
     override fun onContactClick(type: ContactType) {
         when (type) {
             ContactType.EMAIL -> {
+                val subject = "Zad Al-Momen Support Inquiry"
+                val body = "\n\n---\nApp Version: ${deviceInfoProvider.getAppVersion()}\nOS: ${deviceInfoProvider.getOsVersion()}\nDevice: ${deviceInfoProvider.getDeviceModel()}"
+                val mailto = "mailto:help.zadelmomen@gmail.com?subject=${subject.replace(" ", "%20")}&body=${body.replace(" ", "%20").replace("\n", "%0A")}"
                 sendEffect(
-                    ContactEffect.OpenEmail(
-                        "mailto:help.zadelmomen@gmail.com"
-                    )
+                    ContactEffect.OpenEmail(mailto)
                 )
             }
 
