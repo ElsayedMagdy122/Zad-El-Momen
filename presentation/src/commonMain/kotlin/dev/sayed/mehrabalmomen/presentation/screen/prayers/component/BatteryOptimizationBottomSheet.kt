@@ -116,7 +116,6 @@ fun BatteryOptimizationBottomSheet(
                 exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
             ) {
                 PermissionItem(
-                    icon = Res.drawable.ic_warning,
                     title = Res.string.battery_optimization,
                     description = Res.string.background_permission_desc,
                     isGranted = false,

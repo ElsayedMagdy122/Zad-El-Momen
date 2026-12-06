@@ -126,7 +126,6 @@ fun AlarmPermissionsBottomSheet(
                 exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
             ) {
                 PermissionItem(
-                    icon = Res.drawable.ic_alarm_clock,
                     title = Res.string.notification_permission,
                     description = Res.string.notification_permission_desc,
                     isGranted = false,
@@ -148,7 +147,6 @@ fun AlarmPermissionsBottomSheet(
                 exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
             ) {
                 PermissionItem(
-                    icon = Res.drawable.ic_reminder,
                     title = Res.string.alarm_permission,
                     description = Res.string.alarm_permission_desc,
                     isGranted = false,
@@ -170,7 +168,6 @@ fun AlarmPermissionsBottomSheet(
                 exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
             ) {
                 PermissionItem(
-                    icon = Res.drawable.ic_protected_privacy,
                     title = Res.string.background_permission,
                     description = Res.string.background_permission_desc,
                     isGranted = false,

@@ -122,7 +122,6 @@ actual fun PermissionsScreen(
 
             item {
                 PermissionItem(
-                    icon = Res.drawable.ic_location,
                     title = Res.string.location_permission,
                     description = Res.string.location_permission_desc,
                     isGranted = state.isLocationPermissionGranted,
@@ -134,7 +133,6 @@ actual fun PermissionsScreen(
             if (state.isNotificationPermissionRequired) {
                 item {
                     PermissionItem(
-                        icon = Res.drawable.ic_alarm_clock,
                         title = Res.string.notification_permission,
                         description = Res.string.notification_permission_desc,
                         isGranted = state.isNotificationPermissionGranted,

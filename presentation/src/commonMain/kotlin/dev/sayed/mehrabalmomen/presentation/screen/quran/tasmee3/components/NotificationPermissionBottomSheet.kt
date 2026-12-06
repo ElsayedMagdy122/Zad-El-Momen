@@ -56,7 +56,6 @@ fun NotificationPermissionBottomSheet(
             Spacer(modifier = Modifier.height(4.dp))
 
             PermissionItem(
-                icon = Res.drawable.ic_notifications,
                 title = Res.string.notification_permission,
                 description = Res.string.notification_permission_desc,
                 isGranted = false,

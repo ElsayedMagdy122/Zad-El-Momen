@@ -282,7 +282,6 @@ private fun PermissionsContent(
             item {
                 StaggeredItem(index = 1, isVisible = isVisible) {
                     PermissionItem(
-                        icon = Res.drawable.ic_location,
                         title = Res.string.location_permission,
                         description = Res.string.location_permission_desc,
                         isGranted = state.isLocationPermissionGranted,
@@ -296,7 +295,6 @@ private fun PermissionsContent(
                 item {
                     StaggeredItem(index = 2, isVisible = isVisible) {
                         PermissionItem(
-                            icon = Res.drawable.ic_alarm_clock,
                             title = Res.string.notification_permission,
                             description = Res.string.notification_permission_desc,
                             isGranted = state.isNotificationPermissionGranted,
@@ -311,7 +309,6 @@ private fun PermissionsContent(
                 item {
                     StaggeredItem(index = 3, isVisible = isVisible) {
                         PermissionItem(
-                            icon = Res.drawable.ic_reminder,
                             title = Res.string.alarm_permission,
                             description = Res.string.alarm_permission_desc,
                             isGranted = state.isAlarmPermissionGranted,
@@ -325,7 +322,6 @@ private fun PermissionsContent(
             item {
                 StaggeredItem(index = 4, isVisible = isVisible) {
                     PermissionItem(
-                        icon = Res.drawable.ic_protected_privacy,
                         title = Res.string.background_permission,
                         description = Res.string.background_permission_desc,
                         isGranted = state.isBackgroundPermissionGranted,
