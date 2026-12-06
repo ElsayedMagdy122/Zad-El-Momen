@@ -298,7 +298,7 @@ private fun PermissionsContent(
                             title = Res.string.notification_permission,
                             description = Res.string.notification_permission_desc,
                             isGranted = state.isNotificationPermissionGranted,
-                            isOptional = true,
+                            isOptional = false,
                             onClick = { listener.onClickAllowNotificationAccess() }
                         )
                     }
@@ -312,7 +312,7 @@ private fun PermissionsContent(
                             title = Res.string.alarm_permission,
                             description = Res.string.alarm_permission_desc,
                             isGranted = state.isAlarmPermissionGranted,
-                            isOptional = true,
+                            isOptional = false,
                             onClick = { listener.onClickAllowAlarmAccess() }
                         )
                     }
@@ -325,7 +325,7 @@ private fun PermissionsContent(
                         title = Res.string.background_permission,
                         description = Res.string.background_permission_desc,
                         isGranted = state.isBackgroundPermissionGranted,
-                        isOptional = true,
+                        isOptional = false,
                         onClick = { listener.onClickAllowBackgroundAccess() }
                     )
                 }

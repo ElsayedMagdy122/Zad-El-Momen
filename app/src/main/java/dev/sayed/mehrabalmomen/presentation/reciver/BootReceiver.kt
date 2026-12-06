@@ -16,7 +16,10 @@ class BootReceiver : BroadcastReceiver() {
         if (action != Intent.ACTION_BOOT_COMPLETED &&
             action != Intent.ACTION_MY_PACKAGE_REPLACED &&
             action != Intent.ACTION_TIME_CHANGED &&
-            action != Intent.ACTION_TIMEZONE_CHANGED) return
+            action != Intent.ACTION_TIMEZONE_CHANGED &&
+            action != "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" &&
+            action != "android.intent.action.QUICKBOOT_POWERON" &&
+            action != "com.htc.intent.action.QUICKBOOT_POWERON") return
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {

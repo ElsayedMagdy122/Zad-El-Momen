@@ -28,7 +28,7 @@ class AzanAlarmReceiver : BroadcastReceiver() {
                         PowerManager.ON_AFTER_RELEASE,
                 "ZadElMomen:AzanWakeLock"
             )
-            wakeLock?.acquire(15000L)
+            wakeLock?.acquire(30000L)
         } catch (_: Exception) {
         }
 

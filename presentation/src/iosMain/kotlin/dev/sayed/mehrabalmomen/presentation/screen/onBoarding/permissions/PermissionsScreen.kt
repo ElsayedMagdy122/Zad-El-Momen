@@ -136,7 +136,7 @@ actual fun PermissionsScreen(
                         title = Res.string.notification_permission,
                         description = Res.string.notification_permission_desc,
                         isGranted = state.isNotificationPermissionGranted,
-                        isOptional = true,
+                        isOptional = false,
                         onClick = { viewModel.onClickAllowNotificationAccess() }
                     )
                 }

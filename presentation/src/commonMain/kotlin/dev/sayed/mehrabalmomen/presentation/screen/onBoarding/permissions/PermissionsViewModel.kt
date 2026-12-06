@@ -77,9 +77,14 @@ class PermissionsViewModel(
 
     private fun checkIfAllPermissionsGranted() {
         val state = screenState.value
-        val requiredGranted = state.isLocationPermissionGranted && !state.isLocationLoading
+        val isLocationOk = state.isLocationPermissionGranted && !state.isLocationLoading
+        val isNotificationOk = !state.isNotificationPermissionRequired || state.isNotificationPermissionGranted
+        val isAlarmOk = !state.isAlarmPermissionRequired || state.isAlarmPermissionGranted
+        val isBackgroundOk = state.isBackgroundPermissionGranted
 
-        updateState { it.copy(isButtonEnabled = requiredGranted) }
+        val allGranted = isLocationOk && isNotificationOk && isAlarmOk && isBackgroundOk
+
+        updateState { it.copy(isButtonEnabled = allGranted) }
     }
 
     fun onLocationGranted() {

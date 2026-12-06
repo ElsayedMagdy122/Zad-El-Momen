@@ -199,9 +199,16 @@ class PrayerAlarmService : Service() {
 
     private fun playAzan() {
         serviceScope.launch {
-            val selectedMoazen = settingsRepository.observeSelectedMoazen().first()
-                .removeSuffix(".mp3")
-            audioPlayer.play(AudioSource.LocalResource(selectedMoazen))
+            try {
+                var selectedMoazen = settingsRepository.observeSelectedMoazen().first()
+                    .removeSuffix(".mp3")
+                if (selectedMoazen.isBlank()) {
+                    selectedMoazen = "azan_makkah"
+                }
+                audioPlayer.play(AudioSource.LocalResource(selectedMoazen))
+            } catch (_: Exception) {
+                audioPlayer.play(AudioSource.LocalResource("azan_makkah"))
+            }
             if (isMuted) {
                 audioPlayer.setVolume(0f)
             }
