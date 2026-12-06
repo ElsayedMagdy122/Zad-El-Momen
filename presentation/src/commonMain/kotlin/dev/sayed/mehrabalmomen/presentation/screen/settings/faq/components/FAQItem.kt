@@ -1,8 +1,17 @@
 package dev.sayed.mehrabalmomen.presentation.screen.settings.faq.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,18 +41,26 @@ fun FAQItem(
     modifier: Modifier = Modifier
 ) {
     var isExpanded by remember { mutableStateOf(false) }
-    val rotation by animateFloatAsState(targetValue = if (isExpanded) 180f else 0f)
+    val rotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+    )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { isExpanded = !isExpanded }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { isExpanded = !isExpanded }
             .padding(vertical = 12.dp)
-            .animateContentSize()
+            .animateContentSize(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+            )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Text(
                 modifier = Modifier.weight(1f),
@@ -55,10 +72,18 @@ fun FAQItem(
                 painter = painterResource(Res.drawable.ic_arrow_up),
                 contentDescription = null,
                 tint = Theme.color.primary.primary,
-                modifier = Modifier.rotate(rotation)
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .rotate(rotation)
             )
         }
-        if (isExpanded) {
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = fadeIn(animationSpec = tween(durationMillis = 300)) +
+                    expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+            exit = fadeOut(animationSpec = tween(durationMillis = 250)) +
+                    shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
+        ) {
             Text(
                 modifier = Modifier
                     .padding(top = 8.dp)

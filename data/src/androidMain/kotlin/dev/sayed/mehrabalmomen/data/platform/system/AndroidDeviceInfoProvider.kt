@@ -30,6 +30,15 @@ class AndroidDeviceInfoProvider(
         return androidId.toSHA256()
     }
 
+    override fun getAppVersion(): String {
+        return try {
+            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            pInfo.versionName ?: "1.2.0"
+        } catch (_: Exception) {
+            "1.2.0"
+        }
+    }
+
     private fun String.toSHA256(): String {
         val bytes = MessageDigest
             .getInstance("SHA-256")

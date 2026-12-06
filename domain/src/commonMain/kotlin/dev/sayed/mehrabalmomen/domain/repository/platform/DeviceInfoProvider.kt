@@ -12,4 +12,7 @@ interface DeviceInfoProvider {
 
     /** Returns a unique platform-specific device identifier. */
     fun getDeviceId(): String
+
+    /** Returns the application version name (e.g., "1.2.0"). */
+    fun getAppVersion(): String
 }

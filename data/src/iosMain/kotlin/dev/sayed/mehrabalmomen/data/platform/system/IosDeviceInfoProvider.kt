@@ -15,4 +15,8 @@ class IosDeviceInfoProvider : DeviceInfoProvider {
     override fun getDeviceId(): String {
         return UIDevice.currentDevice.identifierForVendor?.UUIDString ?: "ios_device"
     }
+
+    override fun getAppVersion(): String {
+        return platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "1.2.0"
+    }
 }

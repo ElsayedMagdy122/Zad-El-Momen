@@ -97,6 +97,8 @@ import zadelmomen.presentation.generated.resources.theme
 import zadelmomen.presentation.generated.resources.theme_description
 import dev.sayed.mehrabalmomen.design_system.base.UiText as DesignUiText
 
+import dev.sayed.mehrabalmomen.domain.repository.platform.DeviceInfoProvider
+
 private const val SUPPORT_1 = "support_1"
 private const val SUPPORT_5 = "support_5"
 private const val SUPPORT_10 = "support_10"
@@ -110,9 +112,12 @@ class SettingsViewModel(
     private val billingService: BillingService,
     private val analyticsTracker: AnalyticsTracker,
     private val widgetPinProvider: WidgetPinProvider,
-    private val audioPlayer: AudioPlayer
+    private val audioPlayer: AudioPlayer,
+    private val deviceInfoProvider: DeviceInfoProvider
 ) : BaseViewModel<SettingsUiState, SettingsEffect>(SettingsUiState()),
     SettingsInteractionListener {
+
+    val appVersion: String = deviceInfoProvider.getAppVersion()
 
     private val supportProductIds = listOf(
         SUPPORT_1,

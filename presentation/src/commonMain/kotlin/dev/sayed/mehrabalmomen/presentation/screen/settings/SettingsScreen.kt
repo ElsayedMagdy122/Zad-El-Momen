@@ -79,7 +79,7 @@ fun SettingsScreen(
     val state by settingsViewModel.screenState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     var toast by remember { mutableStateOf<ToastDetails?>(null) }
-    val versionNumber = "1.0.0"
+    val versionNumber = settingsViewModel.appVersion
 
     CollectEffect(settingsViewModel.effect) { effect ->
         when (effect) {
