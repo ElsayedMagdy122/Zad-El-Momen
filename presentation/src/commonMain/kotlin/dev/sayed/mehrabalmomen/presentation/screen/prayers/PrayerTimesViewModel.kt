@@ -7,6 +7,7 @@ import dev.sayed.mehrabalmomen.domain.entity.prayer.Prayer
 import dev.sayed.mehrabalmomen.domain.model.AppSettings
 import dev.sayed.mehrabalmomen.domain.model.audio.AudioSource
 import dev.sayed.mehrabalmomen.domain.repository.audio.AudioPlayer
+import dev.sayed.mehrabalmomen.domain.repository.platform.DeviceInfoProvider
 import dev.sayed.mehrabalmomen.domain.repository.platform.PermissionProvider
 import dev.sayed.mehrabalmomen.domain.repository.platform.WidgetSync
 import dev.sayed.mehrabalmomen.domain.repository.prayer.PrayerNotificationsRepository
@@ -45,7 +46,8 @@ class PrayerTimesViewModel(
     private val analyticsTracker: AnalyticsTracker,
     private val logger: Logger,
     private val audioPlayer: AudioPlayer,
-    private val widgetSync: WidgetSync
+    private val widgetSync: WidgetSync,
+    private val deviceInfoProvider: DeviceInfoProvider
 ) : BaseViewModel<PrayerTimesUiState, PrayerTimesEffect>(PrayerTimesUiState()),
     PrayerTimesInteractionListener, BatteryOptimizationInteractionListener {
 
@@ -124,7 +126,7 @@ class PrayerTimesViewModel(
                 val language = settingsRepository.observeAppSettings().first().language
                 val isArabic = language == AppSettings.Language.ARABIC
                 val instructions = batteryOptimizationRepository.getBrandInstructions(
-                    manufacturer = "Android",
+                    manufacturer = deviceInfoProvider.getManufacturer(),
                     isArabic = isArabic
                 )
                 updateState {
@@ -343,7 +345,7 @@ class PrayerTimesViewModel(
     }
 
     override fun onOpenSettingsClicked() {
-        sendEffect(PrayerTimesEffect.OpenAppSettings)
+        sendEffect(PrayerTimesEffect.RequestIgnoreBatteryOptimization)
         onDismissBatteryDialog()
     }
 

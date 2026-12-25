@@ -10,6 +10,8 @@ import dev.sayed.mehrabalmomen.domain.repository.prayer.PrayerRepository
 import dev.sayed.mehrabalmomen.domain.repository.settings.SettingsRepository
 import dev.sayed.mehrabalmomen.domain.utils.Logger
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -31,12 +33,14 @@ class PrayerSchedulingUseCase(
     private val logger: Logger
 ) {
 
+    private val rescheduleMutex = Mutex()
+
     /**
      * Re-calculates and schedules all prayer alarms for a rolling window of 7 days ahead (today + 6 days).
      * Scheduling a multi-day rolling window ensures prayer alarms remain set even if midnight rollover triggers
      * are delayed by system Doze or background execution restrictions.
      */
-    suspend fun rescheduleTodayPrayerAlarms(): RescheduleResult {
+    suspend fun rescheduleTodayPrayerAlarms(): RescheduleResult = rescheduleMutex.withLock {
         val today = Clock.System.todayIn(TimeZone.Companion.currentSystemDefault())
         val allAlarms = mutableListOf<PrayerAlarm>()
 
@@ -47,7 +51,7 @@ class PrayerSchedulingUseCase(
             allAlarms.addAll(alarms)
         }
 
-        return schedulerRepository.reschedule(allAlarms)
+        return@withLock schedulerRepository.reschedule(allAlarms)
     }
 
     private suspend fun getDailyPrayers(date: LocalDate): List<Prayer> {

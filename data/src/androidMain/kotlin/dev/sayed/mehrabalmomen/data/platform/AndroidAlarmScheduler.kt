@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import dev.sayed.mehrabalmomen.domain.model.AlarmTask
 import dev.sayed.mehrabalmomen.domain.repository.prayer.AlarmScheduler
 
@@ -37,32 +38,29 @@ class AndroidAlarmScheduler(
 
         try {
             when {
-                task is AlarmTask.Prayer || task is AlarmTask.DailyRefresh -> {
-                    val showIntent = if (task is AlarmTask.Prayer) {
-                        PendingIntent.getActivity(
-                            context,
-                            requestCode,
-                            Intent().apply {
-                                setClassName(context, "dev.sayed.mehrabalmomen.presentation.screen.azan.AzanActivity")
-                                action = "dev.sayed.mehrabalmomen.ACTION_AZAN_UI_$requestCode"
-                                data = Uri.parse("azan://alarm/$requestCode")
-                                addFlags(
-                                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                            Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                )
-                                putExtra("PRAYER_NAME", task.prayerName)
-                                putExtra("PRAYER_TIME_MILLIS", task.prayerTimeMillis)
-                            },
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        )
-                    } else {
-                        pendingIntent
-                    }
+                task is AlarmTask.Prayer && canExact -> {
+                    val showIntent = PendingIntent.getActivity(
+                        context,
+                        requestCode,
+                        Intent().apply {
+                            setClassName(context, "dev.sayed.mehrabalmomen.presentation.screen.azan.AzanActivity")
+                            action = "dev.sayed.mehrabalmomen.ACTION_AZAN_UI_$requestCode"
+                            data = Uri.parse("azan://alarm/$requestCode")
+                            addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            )
+                            putExtra("PRAYER_NAME", task.prayerName)
+                            putExtra("PRAYER_TIME_MILLIS", task.prayerTimeMillis)
+                        },
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
                     alarmManager.setAlarmClock(
                         AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
                         pendingIntent
                     )
+                    Log.d(TAG, "Scheduled AlarmClock: task=${task.prayerName} req=$requestCode at=$triggerAtMillis")
                 }
                 canExact -> {
                     alarmManager.setExactAndAllowWhileIdle(
@@ -70,6 +68,7 @@ class AndroidAlarmScheduler(
                         triggerAtMillis,
                         pendingIntent
                     )
+                    Log.d(TAG, "Scheduled ExactAndAllowWhileIdle: task=$task req=$requestCode at=$triggerAtMillis")
                 }
                 else -> {
                     alarmManager.setAndAllowWhileIdle(
@@ -77,16 +76,19 @@ class AndroidAlarmScheduler(
                         triggerAtMillis,
                         pendingIntent
                     )
+                    Log.w(TAG, "Exact alarm permission missing; fell back to setAndAllowWhileIdle: task=$task req=$requestCode at=$triggerAtMillis")
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(TAG, "Primary alarm scheduling failed for task=$task req=$requestCode; falling back", e)
             try {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerAtMillis,
                     pendingIntent
                 )
-            } catch (_: Exception) {
+            } catch (fallbackError: Exception) {
+                Log.e(TAG, "Fallback alarm scheduling failed for task=$task req=$requestCode", fallbackError)
             }
         }
     }
@@ -134,8 +136,13 @@ class AndroidAlarmScheduler(
                     putExtra("REMINDER_TITLE", task.title)
                     putExtra("REMINDER_BODY", task.body)
                     putExtra("REMINDER_TYPE_EXTRA", task.typeName)
+                    putExtra("REMINDER_SOUND", task.soundName)
                 }
             }
         }
+    }
+
+    private companion object {
+        const val TAG = "AZAN_DEBUG"
     }
 }

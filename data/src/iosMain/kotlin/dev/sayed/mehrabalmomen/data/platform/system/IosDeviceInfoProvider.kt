@@ -4,6 +4,10 @@ import dev.sayed.mehrabalmomen.domain.repository.platform.DeviceInfoProvider
 import platform.UIKit.UIDevice
 
 class IosDeviceInfoProvider : DeviceInfoProvider {
+    override fun getManufacturer(): String {
+        return "Apple"
+    }
+
     override fun getDeviceModel(): String {
         return "Apple ${UIDevice.currentDevice.model}"
     }

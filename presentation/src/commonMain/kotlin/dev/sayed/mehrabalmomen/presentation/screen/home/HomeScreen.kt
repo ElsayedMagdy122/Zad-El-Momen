@@ -27,10 +27,6 @@ import dev.sayed.mehrabalmomen.presentation.screen.home.component.PrayerTimesCar
 import dev.sayed.mehrabalmomen.presentation.utils.CollectEffect
 import org.koin.compose.viewmodel.koinViewModel
 
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-
 @Composable
 fun HomeScreen(
     navController: NavController,
@@ -39,19 +35,12 @@ fun HomeScreen(
 ) {
     val state by viewModel.screenState.collectAsStateWithLifecycle()
     val language = LocalAppLocale.current
-    var currentEffect by remember { mutableStateOf<HomeEffect?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.getHijriDate(language)
     }
 
-    AlarmPermissionHandler(
-        viewModel = viewModel,
-        state = state
-    )
-
     CollectEffect(viewModel.effect) { effect ->
-        currentEffect = effect
         when (effect) {
             HomeEffect.NavigateToPrayerTimes -> {
                 onNavigateToTab?.invoke(Route.PrayerTimes.route)
@@ -83,12 +72,6 @@ fun HomeScreen(
             HomeEffect.NavigateToLocation -> {
                 navController.navigate(Route.MapsScreen)
             }
-
-            HomeEffect.RequestAlarmPermissions -> {
-                // Handled via AlarmPermissionHandler
-            }
-
-            else -> {}
         }
     }
     LazyColumn(

@@ -14,6 +14,7 @@ import dev.sayed.mehrabalmomen.domain.repository.reminders.TriggerStrategyFactor
 import dev.sayed.mehrabalmomen.domain.repository.settings.SettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
@@ -84,6 +85,7 @@ class ReminderSchedulerRepositoryImpl(
 
         days.forEach { d ->
             val date = today.plus(d, DateTimeUnit.DAY)
+            val isFriday = date.dayOfWeek == DayOfWeek.FRIDAY
             val todayPrayers = runCatching {
                 prayerRepository.getDailyPrayers(
                     madhab = appSettings.madhab,
@@ -97,11 +99,37 @@ class ReminderSchedulerRepositoryImpl(
                 val requestCode = 30000 + (d * 10) + prayer.name.ordinal
                 val triggerMillis = prayer.time.toEpochMilliseconds() - offsetMs
                 if (triggerMillis > now) {
+                    val isJumuah = prayer.name == Prayer.PrayerName.ZUHR && isFriday
+                    val soundName = when (prayer.name) {
+                        Prayer.PrayerName.FAJR -> "approach_fajr"
+                        Prayer.PrayerName.ZUHR -> if (isJumuah) "approach_jumuah" else "approach_dhuhr"
+                        Prayer.PrayerName.ASR -> "approach_asr"
+                        Prayer.PrayerName.MAGHRIB -> "approach_maghrib"
+                        Prayer.PrayerName.ISHA -> "approach_isha"
+                    }
+                    val prayerLabel = when (prayer.name) {
+                        Prayer.PrayerName.FAJR -> "الفجر"
+                        Prayer.PrayerName.ZUHR -> if (isJumuah) "الجمعة" else "الظهر"
+                        Prayer.PrayerName.ASR -> "العصر"
+                        Prayer.PrayerName.MAGHRIB -> "المغرب"
+                        Prayer.PrayerName.ISHA -> "العشاء"
+                    }
+                    val title = if (isJumuah) {
+                        "اقترب موعد صلاة الجمعة"
+                    } else {
+                        reminder.title.ifBlank { "اقترب موعد صلاة $prayerLabel" }
+                    }
+                    val body = if (isJumuah) {
+                        "اقترب موعد أذان الجمعة، استعد للوضوء والصلاة"
+                    } else {
+                        reminder.description.ifBlank { "اقترب موعد أذان $prayerLabel، استعد للوضوء والصلاة" }
+                    }
                     val task = AlarmTask.Reminder(
                         reminderId = reminder.id,
-                        title = reminder.title.ifBlank { "التنبيه قبل الصلاة" },
-                        body = reminder.description.ifBlank { "اقترب موعد الأذان، استعد للوضوء والصلاة" },
-                        typeName = ReminderType.BEFORE_PRAYER.name
+                        title = title,
+                        body = body,
+                        typeName = ReminderType.BEFORE_PRAYER.name,
+                        soundName = soundName
                     )
                     alarmScheduler.schedule(requestCode, triggerMillis, task)
                 }

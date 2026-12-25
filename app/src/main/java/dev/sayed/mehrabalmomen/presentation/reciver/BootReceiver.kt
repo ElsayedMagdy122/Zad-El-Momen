@@ -3,6 +3,7 @@ package dev.sayed.mehrabalmomen.presentation.reciver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import dev.sayed.mehrabalmomen.domain.repository.reminders.ReminderSchedulerRepository
 import dev.sayed.mehrabalmomen.domain.usecase.PrayerSchedulingUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +22,8 @@ class BootReceiver : BroadcastReceiver() {
             action != "android.intent.action.QUICKBOOT_POWERON" &&
             action != "com.htc.intent.action.QUICKBOOT_POWERON") return
 
+        Log.d(TAG, "BootReceiver triggered with action=$action")
+
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -29,9 +32,16 @@ class BootReceiver : BroadcastReceiver() {
                 val reminderScheduler = GlobalContext.get().get<ReminderSchedulerRepository>()
                 reminderScheduler.rescheduleAll()
                 dev.sayed.mehrabalmomen.presentation.widget.PrayerTimesWidgetProvider.updateAllWidgets(context)
+                Log.d(TAG, "BootReceiver reschedule completed for action=$action")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error in BootReceiver for action=$action", e)
             } finally {
                 pendingResult.finish()
             }
         }
+    }
+
+    private companion object {
+        const val TAG = "AZAN_DEBUG"
     }
 }

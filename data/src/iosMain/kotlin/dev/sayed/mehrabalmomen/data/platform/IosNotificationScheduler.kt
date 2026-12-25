@@ -13,7 +13,12 @@ class IosNotificationScheduler : NotificationScheduler {
         val content = UNMutableNotificationContent().apply {
             setTitle(notification.title)
             setBody(notification.body)
-            setSound(UNNotificationSound.defaultSound())
+            val rawSound = notification.soundName?.removeSuffix(".mp3")?.trim().orEmpty()
+            if (rawSound.isNotEmpty()) {
+                setSound(UNNotificationSound.soundNamed("$rawSound.mp3"))
+            } else {
+                setSound(UNNotificationSound.defaultSound())
+            }
         }
 
         val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(

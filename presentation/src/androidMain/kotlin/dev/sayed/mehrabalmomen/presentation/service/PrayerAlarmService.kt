@@ -1,5 +1,6 @@
 package dev.sayed.mehrabalmomen.presentation.service
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -8,9 +9,17 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import dev.sayed.mehrabalmomen.domain.entity.prayer.Prayer
 import dev.sayed.mehrabalmomen.domain.model.audio.AudioPlayerStatus
 import dev.sayed.mehrabalmomen.domain.model.audio.AudioSource
@@ -31,6 +40,11 @@ class PrayerAlarmService : Service() {
     private val settingsRepository: SettingsRepository by inject()
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var wakeLock: PowerManager.WakeLock? = null
+    private var playbackObserverJob: Job? = null
+    private var autoStopJob: Job? = null
+    private var hasTriedFallbackAudio = false
+    private var currentPrayerName = "FAJR"
+    private var currentPrayerTimeMillis = 0L
 
     override fun onBind(intent: Intent?) = null
 
@@ -73,10 +87,20 @@ class PrayerAlarmService : Service() {
 
         val prayerName = intent?.getStringExtra(PRAYER_NAME_KEY) ?: "FAJR"
         val prayerTimeMillis = intent?.getLongExtra(PRAYER_TIME_MILLIS_KEY, 0L) ?: 0L
+        currentPrayerName = prayerName
+        currentPrayerTimeMillis = prayerTimeMillis
+        hasTriedFallbackAudio = false
+
         val prayerEnum = runCatching { Prayer.PrayerName.valueOf(prayerName) }
             .getOrDefault(Prayer.PrayerName.FAJR)
 
-        startForeground(NOTIFICATION_ID, createSilentNotification(prayerEnum, prayerName, prayerTimeMillis))
+        val notification = createSilentNotification(prayerEnum, prayerName, prayerTimeMillis)
+        val foregroundType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundType)
 
         playAzan()
 
@@ -92,7 +116,8 @@ class PrayerAlarmService : Service() {
                 putExtra(PRAYER_TIME_MILLIS_KEY, prayerTimeMillis)
             }
             startActivity(azanActivityIntent)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to launch AzanActivity directly from PrayerAlarmService", e)
         }
 
         return START_NOT_STICKY
@@ -198,35 +223,130 @@ class PrayerAlarmService : Service() {
     }
 
     private fun playAzan() {
+        playbackObserverJob?.cancel()
+        autoStopJob?.cancel()
+
         serviceScope.launch {
             try {
                 var selectedMoazen = settingsRepository.observeSelectedMoazen().first()
                     .removeSuffix(".mp3")
                 if (selectedMoazen.isBlank()) {
-                    selectedMoazen = "azan_makkah"
+                    selectedMoazen = DEFAULT_MOAZEN
+                    hasTriedFallbackAudio = true
                 }
+                Log.d(TAG, "Playing azan resource: $selectedMoazen for $currentPrayerName")
                 audioPlayer.play(AudioSource.LocalResource(selectedMoazen))
-            } catch (_: Exception) {
-                audioPlayer.play(AudioSource.LocalResource("azan_makkah"))
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to read/play selected moazen; falling back to $DEFAULT_MOAZEN", e)
+                hasTriedFallbackAudio = true
+                audioPlayer.play(AudioSource.LocalResource(DEFAULT_MOAZEN))
             }
             if (isMuted) {
                 audioPlayer.setVolume(0f)
             }
         }
 
-        serviceScope.launch {
+        playbackObserverJob = serviceScope.launch {
             audioPlayer.playerState.collect { state ->
-                if (state.status == AudioPlayerStatus.ENDED || state.status == AudioPlayerStatus.ERROR) {
-                    stopAzanInternal()
+                when (state.status) {
+                    AudioPlayerStatus.ENDED -> {
+                        Log.d(TAG, "Azan playback ended normally")
+                        stopAzanInternal()
+                    }
+                    AudioPlayerStatus.ERROR -> {
+                        Log.e(TAG, "Azan playback error: ${state.errorMessage}")
+                        if (!hasTriedFallbackAudio) {
+                            hasTriedFallbackAudio = true
+                            Log.w(TAG, "Retrying azan playback with default resource: $DEFAULT_MOAZEN")
+                            audioPlayer.play(AudioSource.LocalResource(DEFAULT_MOAZEN))
+                        } else {
+                            postFallbackNotification()
+                            stopAzanInternal()
+                        }
+                    }
+                    else -> Unit
                 }
             }
         }
 
-        serviceScope.launch {
+        autoStopJob = serviceScope.launch {
             delay(300_000L)
             if (isRunning()) {
+                Log.w(TAG, "Azan auto-stop timeout reached")
                 stopAzanInternal()
             }
+        }
+    }
+
+    @SuppressLint("MissingPermission", "FullScreenIntentPolicy")
+    private fun postFallbackNotification() {
+        try {
+            val notificationManager = getSystemService(NotificationManager::class.java) ?: return
+            val defaultAlarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                val channel = NotificationChannel(
+                    FALLBACK_CHANNEL_ID,
+                    "تنبيه الأذان الاحتياطي",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    setSound(defaultAlarmSound, audioAttributes)
+                    enableVibration(true)
+                    enableLights(true)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                }
+                notificationManager.createNotificationChannel(channel)
+            }
+
+            val hasPostPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+
+            if (!hasPostPermission) return
+
+            val prayerEnum = runCatching { Prayer.PrayerName.valueOf(currentPrayerName) }
+                .getOrDefault(Prayer.PrayerName.FAJR)
+            val prayerLabel = prayerEnum.getDisplayName()
+
+            val openIntent = Intent(this, AzanActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+                putExtra(PRAYER_NAME_KEY, currentPrayerName)
+                putExtra(PRAYER_TIME_MILLIS_KEY, currentPrayerTimeMillis)
+            }
+            val openPendingIntent = PendingIntent.getActivity(
+                this,
+                FALLBACK_NOTIFICATION_ID,
+                openIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+
+            val notification = NotificationCompat.Builder(this, FALLBACK_CHANNEL_ID)
+                .setContentTitle("أذان $prayerLabel")
+                .setContentText("حان الآن موعد أذان $prayerLabel")
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setSound(defaultAlarmSound)
+                .setContentIntent(openPendingIntent)
+                .setFullScreenIntent(openPendingIntent, true)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .build()
+
+            NotificationManagerCompat.from(this).notify(FALLBACK_NOTIFICATION_ID, notification)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to post fallback notification from PrayerAlarmService", e)
         }
     }
 
@@ -248,8 +368,12 @@ class PrayerAlarmService : Service() {
     }
 
     companion object {
+        private const val TAG = "AZAN_DEBUG"
+        private const val DEFAULT_MOAZEN = "azan_makkah"
         private const val NOTIFICATION_ID = 1001
+        private const val FALLBACK_NOTIFICATION_ID = 1003
         private const val SILENT_AZAN_CHANNEL_ID = "azan_playback_silent_channel"
+        private const val FALLBACK_CHANNEL_ID = "azan_fallback_channel"
 
         @Volatile
         private var instance: PrayerAlarmService? = null

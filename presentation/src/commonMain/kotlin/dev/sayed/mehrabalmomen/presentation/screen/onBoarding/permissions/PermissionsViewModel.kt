@@ -12,7 +12,10 @@ import dev.sayed.mehrabalmomen.domain.repository.location.LocationRepository
 import dev.sayed.mehrabalmomen.domain.repository.network.NetworkConnectionRepository
 import dev.sayed.mehrabalmomen.domain.repository.platform.PermissionProvider
 import dev.sayed.mehrabalmomen.domain.repository.settings.SettingsRepository
+import dev.sayed.mehrabalmomen.domain.usecase.PrayerSchedulingUseCase
 import dev.sayed.mehrabalmomen.presentation.base.BaseViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -20,8 +23,12 @@ class PermissionsViewModel(
     private val locationRepository: LocationRepository,
     private val settingsRepository: SettingsRepository,
     private val networkConnectionRepository: NetworkConnectionRepository,
-    private val permissionProvider: PermissionProvider
+    private val permissionProvider: PermissionProvider,
+    private val prayerSchedulingUseCase: PrayerSchedulingUseCase
 ) : BaseViewModel<PermissionsUiState, PermissionsEffect>(PermissionsUiState()), PermissionsInteractionListener {
+
+    private var hasScheduledAlarms = false
+    private var schedulingJob: Job? = null
 
     override fun onClickAllowLocationAccess() {
         if (permissionProvider.hasLocationPermission()) {
@@ -45,6 +52,10 @@ class PermissionsViewModel(
 
     override fun onClickNext() {
         viewModelScope.launch {
+            schedulingJob?.join()
+            if (!hasScheduledAlarms) {
+                schedulePrayerAlarmsNow()
+            }
             settingsRepository.setOnboardingComplete()
             sendEffect(PermissionsEffect.NavigateToHome)
         }
@@ -85,6 +96,25 @@ class PermissionsViewModel(
         val allGranted = isLocationOk && isNotificationOk && isAlarmOk && isBackgroundOk
 
         updateState { it.copy(isButtonEnabled = allGranted) }
+
+        if (allGranted && !hasScheduledAlarms && schedulingJob?.isActive != true) {
+            schedulingJob = viewModelScope.launch {
+                schedulePrayerAlarmsNow()
+            }
+        } else if (!allGranted) {
+            hasScheduledAlarms = false
+        }
+    }
+
+    private suspend fun schedulePrayerAlarmsNow() {
+        try {
+            prayerSchedulingUseCase.rescheduleTodayPrayerAlarms()
+            hasScheduledAlarms = true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            hasScheduledAlarms = false
+        }
     }
 
     fun onLocationGranted() {

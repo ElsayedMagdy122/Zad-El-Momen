@@ -235,7 +235,7 @@ class SettingsRepositoryImpl(
                     ),
                     calculationMethod = CalculationMethod.valueOf(
                         prefs[SettingsKeys.CALCULATION]
-                            ?: CalculationMethod.MUSLIM_WORLD_LEAGUE.name
+                            ?: CalculationMethod.EGYPTIAN.name
                     ),
                     location = Location(
                         latitude = prefs[SettingsKeys.LATITUDE_KEY] ?: 0.0,

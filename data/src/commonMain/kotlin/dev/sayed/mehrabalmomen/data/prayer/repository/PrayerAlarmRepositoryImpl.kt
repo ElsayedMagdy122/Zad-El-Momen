@@ -25,11 +25,12 @@ class PrayerAlarmRepositoryImpl(
 
     private fun scheduleEnabledPrayerAlarms(prayers: List<PrayerAlarm>) {
         prayers.forEach { prayer ->
-            alarmScheduler.cancel(prayer.id, AlarmTask.Prayer(prayer.name.name, prayer.timeMillis))
-        }
-
-        prayers.filter { it.enabled }.forEach { prayer ->
-            alarmScheduler.schedule(prayer.id, prayer.timeMillis, AlarmTask.Prayer(prayer.name.name, prayer.timeMillis))
+            val task = AlarmTask.Prayer(prayer.name.name, prayer.timeMillis)
+            if (prayer.enabled) {
+                alarmScheduler.schedule(prayer.id, prayer.timeMillis, task)
+            } else {
+                alarmScheduler.cancel(prayer.id, task)
+            }
         }
     }
 

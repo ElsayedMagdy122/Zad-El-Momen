@@ -28,6 +28,7 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
         val title = intent.getStringExtra("REMINDER_TITLE")
         val body = intent.getStringExtra("REMINDER_BODY") ?: ""
         val typeName = intent.getStringExtra("REMINDER_TYPE_EXTRA")
+        val soundName = intent.getStringExtra("REMINDER_SOUND")
 
         val reminderType = runCatching { ReminderType.valueOf(typeName ?: "") }.getOrNull()
 
@@ -43,11 +44,12 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
             else -> ""
         }
 
-        val notificationId = if (reminderId != -1L) (1000L + reminderId).toInt() else 100
+        val notificationId = if (reminderId != -1L) (4000L + reminderId).toInt() else 4000
         val content = ReminderNotification(
             id = notificationId,
             title = finalTitle,
-            body = finalBody
+            body = finalBody,
+            soundName = soundName
         )
         notificationScheduler.showReminder(content)
 

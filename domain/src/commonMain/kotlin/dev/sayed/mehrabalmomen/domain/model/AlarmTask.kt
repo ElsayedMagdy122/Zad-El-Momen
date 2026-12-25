@@ -15,6 +15,7 @@ sealed class AlarmTask {
         val reminderId: Long = 0L,
         val title: String = "",
         val body: String = "",
-        val typeName: String? = null
+        val typeName: String? = null,
+        val soundName: String? = null
     ) : AlarmTask()
 }

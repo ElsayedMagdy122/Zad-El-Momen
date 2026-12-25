@@ -13,6 +13,10 @@ import java.security.MessageDigest
 class AndroidDeviceInfoProvider(
     private val context: Context
 ) : DeviceInfoProvider {
+    override fun getManufacturer(): String {
+        return Build.MANUFACTURER ?: "default"
+    }
+
     override fun getDeviceModel(): String {
         return "${Build.MANUFACTURER} ${Build.MODEL}"
     }
