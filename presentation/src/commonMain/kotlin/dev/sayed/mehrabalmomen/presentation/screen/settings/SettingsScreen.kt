@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -36,9 +38,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -77,9 +82,72 @@ fun SettingsScreen(
     settingsViewModel: SettingsViewModel = koinViewModel()
 ) {
     val state by settingsViewModel.screenState.collectAsStateWithLifecycle()
+    val versionNumber = settingsViewModel.appVersion
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Theme.color.surfaces.surface)
+            .windowInsetsPadding(WindowInsets.systemBars)
+    ) {
+        LazyVerticalGrid(
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = 16.dp
+            ),
+            columns = GridCells.Adaptive(320.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                AppBar(
+                    isBackEnabled = false,
+                    onBackClick = { navController.popBackStack() },
+                    title = localizedString(Res.string.settings)
+                )
+            }
+
+            items(state.sections, key = { it.category.name }) { section ->
+                SettingsCategoryCard(
+                    section = section,
+                    onClick = {
+                        navController.navigate(Route.SettingsCategoryScreen(section.category.name))
+                    }
+                )
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = stringResource(
+                        Res.string.v,
+                        localizedString(Res.string.version),
+                        versionNumber
+                    ),
+                    style = Theme.textStyle.label.small,
+                    color = Theme.color.secondary.shadeSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsCategoryScreen(
+    categoryName: String,
+    navController: NavController,
+    settingsViewModel: SettingsViewModel = koinViewModel()
+) {
+    val state by settingsViewModel.screenState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     var toast by remember { mutableStateOf<ToastDetails?>(null) }
-    val versionNumber = settingsViewModel.appVersion
+
+    val selectedCategory = remember(categoryName) {
+        runCatching { SettingsUiState.SettingsCategory.valueOf(categoryName) }.getOrNull()
+    }
+    val currentSection = state.sections.firstOrNull { it.category == selectedCategory }
 
     CollectEffect(settingsViewModel.effect) { effect ->
         when (effect) {
@@ -107,6 +175,10 @@ fun SettingsScreen(
 
             SettingsEffect.NavigateToContactUs -> {
                 navController.navigate(Route.ContactUsScreen)
+            }
+
+            SettingsEffect.NavigateToSupport -> {
+                navController.navigate(Route.SupportScreen)
             }
 
             SettingsEffect.NavigateToPrivacy -> {
@@ -172,39 +244,19 @@ fun SettingsScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 AppBar(
-                    isBackEnabled = false,
+                    isBackEnabled = true,
                     onBackClick = { navController.popBackStack() },
-                    title = localizedString(Res.string.settings)
+                    title = currentSection?.title?.asString() ?: localizedString(Res.string.settings)
                 )
             }
-            state.sections.forEach { section ->
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        text = section.title.asString(),
-                        style = Theme.textStyle.label.medium,
-                        color = Theme.color.primary.primary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
 
-                items(section.items) {
-                    SettingsItem(it, listener = settingsViewModel)
+            currentSection?.let { section ->
+                items(section.items) { item ->
+                    SettingsItem(item, listener = settingsViewModel)
                 }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = stringResource(
-                        Res.string.v,
-                        localizedString(Res.string.version),
-                        versionNumber
-                    ),
-                    style = Theme.textStyle.label.small,
-                    color = Theme.color.secondary.shadeSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
             }
         }
+
         toast?.let {
             PrimaryToast(
                 modifier = Modifier
@@ -214,6 +266,75 @@ fun SettingsScreen(
                 isSuccess = true
             )
         }
+    }
+}
+
+@Composable
+private fun SettingsCategoryCard(
+    section: SettingsUiState.SettingsSectionUiState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val subtitle = section.items.map { it.title.asString() }.joinToString(" • ")
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Theme.color.surfaces.surfaceLow)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Theme.color.surfaces.surfaceHigh),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(22.dp),
+                painter = painterResource(section.icon),
+                contentDescription = null,
+                tint = Theme.color.primary.primary
+            )
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = section.title.asString(),
+                color = Theme.color.primary.primary,
+                style = Theme.textStyle.label.medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    color = Theme.color.semantic.shadeTertiary,
+                    style = Theme.textStyle.label.small,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = Theme.color.semantic.shadeTertiary,
+            modifier = Modifier
+                .size(22.dp)
+                .graphicsLayer {
+                    scaleX = if (isRtl) -1f else 1f
+                }
+        )
     }
 }
 
@@ -317,6 +438,7 @@ fun SettingsItem(
                     SettingsUiState.SettingsAction.HELP_FEEDBACK -> listener.onHelpFeedbackClick()
                     SettingsUiState.SettingsAction.RATE_APP -> listener.onRateAppClick()
                     SettingsUiState.SettingsAction.ABOUT -> listener.onAboutClick()
+                    SettingsUiState.SettingsAction.SUPPORT -> listener.onSupportClick()
                     SettingsUiState.SettingsAction.PRIVACY_POLICY -> listener.onPrivacyAndPolicy()
                     SettingsUiState.SettingsAction.CONTACT_US -> listener.onContactUs()
                     SettingsUiState.SettingsAction.NOTIFICATIONS -> listener.onNotifications()

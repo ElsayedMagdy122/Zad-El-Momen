@@ -270,6 +270,8 @@ class SettingsViewModel(
 
         val sections = listOf(
             SettingsUiState.SettingsSectionUiState(
+                category = SettingsUiState.SettingsCategory.GENERAL,
+                icon = Res.drawable.ic_language,
                 title = UiText.StringRes(Res.string.general),
                 items = listOf(
                     SettingsUiState.SettingsItemUiState(
@@ -305,6 +307,8 @@ class SettingsViewModel(
             ),
 
             SettingsUiState.SettingsSectionUiState(
+                category = SettingsUiState.SettingsCategory.PRAYER,
+                icon = Res.drawable.ic_mosque_02,
                 title = UiText.StringRes(Res.string.prayer),
                 items = listOf(
                     SettingsUiState.SettingsItemUiState(
@@ -335,6 +339,8 @@ class SettingsViewModel(
             ),
 
             SettingsUiState.SettingsSectionUiState(
+                category = SettingsUiState.SettingsCategory.QURAN,
+                icon = Res.drawable.ic_tafseer,
                 title = UiText.StringRes(Res.string.quran),
                 items = listOf(
                     SettingsUiState.SettingsItemUiState(
@@ -353,11 +359,15 @@ class SettingsViewModel(
             ),
 
             SettingsUiState.SettingsSectionUiState(
+                category = SettingsUiState.SettingsCategory.SUPPORT,
+                icon = Res.drawable.ic_help,
                 title = UiText.StringRes(Res.string.support),
                 items = supportItems
             ),
 
             SettingsUiState.SettingsSectionUiState(
+                category = SettingsUiState.SettingsCategory.LEGAL,
+                icon = Res.drawable.ic_privacy,
                 title = UiText.StringRes(Res.string.legal),
                 items = listOf(
                     SettingsUiState.SettingsItemUiState(
@@ -369,6 +379,8 @@ class SettingsViewModel(
             ),
 
             SettingsUiState.SettingsSectionUiState(
+                category = SettingsUiState.SettingsCategory.GROWTH,
+                icon = Res.drawable.ic_star_rate,
                 title = UiText.StringRes(Res.string.growth),
                 items = listOf(
                     SettingsUiState.SettingsItemUiState(
@@ -604,8 +616,9 @@ class SettingsViewModel(
             SettingsUiState.SettingsAction.LOCATION -> sendEffect(SettingsEffect.NavigateToLocation)
             SettingsUiState.SettingsAction.HELP_FEEDBACK -> sendEffect(SettingsEffect.NavigateToHelpFeedback)
             SettingsUiState.SettingsAction.RATE_APP -> sendEffect(SettingsEffect.NavigateToRateApp)
-            SettingsUiState.SettingsAction.ABOUT -> {
-                showSupportBottomSheet()
+            SettingsUiState.SettingsAction.ABOUT,
+            SettingsUiState.SettingsAction.SUPPORT -> {
+                sendEffect(SettingsEffect.NavigateToSupport)
             }
 
             SettingsUiState.SettingsAction.FAQ -> sendEffect(SettingsEffect.NavigateToFAQ)
@@ -697,7 +710,11 @@ class SettingsViewModel(
     }
 
     override fun onAboutClick() {
-        showSupportBottomSheet()
+        sendEffect(SettingsEffect.NavigateToSupport)
+    }
+
+    override fun onSupportClick() {
+        sendEffect(SettingsEffect.NavigateToSupport)
     }
 
     override fun onPrivacyAndPolicy() {

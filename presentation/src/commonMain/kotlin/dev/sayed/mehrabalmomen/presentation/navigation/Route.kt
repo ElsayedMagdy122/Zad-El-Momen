@@ -57,6 +57,11 @@ sealed interface Route {
     }
 
     @Serializable
+    data class SettingsCategoryScreen(val category: String) : Route {
+        override val route: String get() = "settings_category_screen/$category"
+    }
+
+    @Serializable
     data object MapsScreen : Route {
         override val route = "maps_screen"
     }
@@ -156,5 +161,11 @@ sealed interface Route {
     data object NotificationsScreen : Route {
         override val route: String
             get() = "notifications_screen"
+    }
+
+    @Serializable
+    data object SupportScreen : Route {
+        override val route: String
+            get() = "support_screen"
     }
 }

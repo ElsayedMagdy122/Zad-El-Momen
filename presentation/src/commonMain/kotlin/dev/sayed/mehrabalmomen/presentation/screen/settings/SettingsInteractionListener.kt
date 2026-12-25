@@ -12,4 +12,5 @@ interface SettingsInteractionListener {
     fun onPrivacyAndPolicy() {}
     fun onContactUs() {}
     fun onNotifications() {}
+    fun onSupportClick() {}
 }

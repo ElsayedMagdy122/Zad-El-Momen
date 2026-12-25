@@ -33,7 +33,7 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(remoteMessage)
 
         val data = remoteMessage.data
-        val title = data["title"] ?: remoteMessage.notification?.title ?: "محراب المؤمن"
+        val title = data["title"] ?: remoteMessage.notification?.title ?: "زاد المؤمن"
         val body = data["body"] ?: remoteMessage.notification?.body ?: ""
         val typeStr = data["type"] ?: "GENERAL"
         val targetId = data["target_id"]

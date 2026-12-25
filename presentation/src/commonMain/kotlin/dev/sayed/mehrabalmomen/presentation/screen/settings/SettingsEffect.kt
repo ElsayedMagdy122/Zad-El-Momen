@@ -13,4 +13,5 @@ sealed interface SettingsEffect {
     data object NavigateToContactUs : SettingsEffect
     data object NavigateToNotifications : SettingsEffect
     data object RequestPinWidget : SettingsEffect
+    data object NavigateToSupport : SettingsEffect
 }

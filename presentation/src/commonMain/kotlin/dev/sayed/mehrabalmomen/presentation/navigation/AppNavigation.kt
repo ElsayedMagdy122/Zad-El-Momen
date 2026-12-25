@@ -24,6 +24,7 @@ import dev.sayed.mehrabalmomen.domain.model.AppSettings
 import dev.sayed.mehrabalmomen.domain.repository.settings.SettingsRepository
 import dev.sayed.mehrabalmomen.presentation.base.LocalAppLocale
 import dev.sayed.mehrabalmomen.presentation.base.LocalIsDarkTheme
+import dev.sayed.mehrabalmomen.presentation.base.ProvideAppLocale
 import dev.sayed.mehrabalmomen.presentation.base.setAppLocale
 import dev.sayed.mehrabalmomen.presentation.screen.AzkarDetails.AzkarDetailScreen
 import dev.sayed.mehrabalmomen.presentation.screen.SearchAyah.SearchAyahScreen
@@ -42,12 +43,14 @@ import dev.sayed.mehrabalmomen.presentation.screen.quran.reciters_search.Reciter
 import dev.sayed.mehrabalmomen.presentation.screen.quran.tasmee3.Tasmee3Screen
 import dev.sayed.mehrabalmomen.presentation.screen.radio.RadioScreen
 import dev.sayed.mehrabalmomen.presentation.screen.reminders.ReminderSettingsScreen
+import dev.sayed.mehrabalmomen.presentation.screen.settings.SettingsCategoryScreen
 import dev.sayed.mehrabalmomen.presentation.screen.settings.SettingsScreen
 import dev.sayed.mehrabalmomen.presentation.screen.maps.MapsScreen
 import dev.sayed.mehrabalmomen.presentation.screen.ReportBug.ReportBugScreen
 import dev.sayed.mehrabalmomen.presentation.screen.settings.contact_us.ContactUsScreen
 import dev.sayed.mehrabalmomen.presentation.screen.settings.faq.FAQScreen
 import dev.sayed.mehrabalmomen.presentation.screen.settings.privacy.PrivacyAnPolicyScreen
+import dev.sayed.mehrabalmomen.presentation.screen.support.SupportScreen
 
 @Composable
 fun AppNavigation(settingsRepository: SettingsRepository) {
@@ -78,15 +81,16 @@ fun AppNavigation(settingsRepository: SettingsRepository) {
         if (onboardingComplete == true) Route.AppRoute
         else Route.CalculationMethodScreen
 
-    CompositionLocalProvider(
-        LocalAppLocale provides language,
-        LocalIsDarkTheme provides isDarkTheme
-    ) {
-        MehrabTheme(
-            language = language,
-            isDarkTheme = isDarkTheme
+    ProvideAppLocale(language = language) {
+        CompositionLocalProvider(
+            LocalAppLocale provides language,
+            LocalIsDarkTheme provides isDarkTheme
         ) {
-            NavHost(
+            MehrabTheme(
+                language = language,
+                isDarkTheme = isDarkTheme
+            ) {
+                NavHost(
                 navController = navController,
                 startDestination = startDestination,
                 enterTransition = {
@@ -131,6 +135,13 @@ fun AppNavigation(settingsRepository: SettingsRepository) {
                     )
                 }
                 composable<Route.SettingsScreen> { SettingsScreen(navController) }
+                composable<Route.SettingsCategoryScreen> { entry ->
+                    val args = entry.toRoute<Route.SettingsCategoryScreen>()
+                    SettingsCategoryScreen(
+                        categoryName = args.category,
+                        navController = navController
+                    )
+                }
                 composable<Route.MapsScreen> { MapsScreen(navController) }
                 composable<Route.ContactUsScreen> { ContactUsScreen(navController) }
                 composable<Route.ReportBugScreen> { ReportBugScreen(navController) }
@@ -181,9 +192,11 @@ fun AppNavigation(settingsRepository: SettingsRepository) {
                         }
                     )
                 }
+                composable<Route.SupportScreen> { SupportScreen(navController = navController) }
                 composable<Route.AppRoute> {
                     MainContainer(rootNavController = navController)
                 }
+            }
             }
         }
     }

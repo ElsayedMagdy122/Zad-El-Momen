@@ -24,6 +24,7 @@ import dev.sayed.mehrabalmomen.presentation.screen.maps.MapsViewModel
 import dev.sayed.mehrabalmomen.presentation.screen.ReportBug.ReportBugViewModel
 import dev.sayed.mehrabalmomen.presentation.screen.companion.CompanionViewModel
 import dev.sayed.mehrabalmomen.presentation.screen.notifications.NotificationsViewModel
+import dev.sayed.mehrabalmomen.presentation.screen.support.SupportViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
@@ -53,6 +54,7 @@ val presentationModule = module {
     viewModelOf(::ContactViewModel)
     viewModelOf(::CompanionViewModel)
     viewModelOf(::NotificationsViewModel)
+    viewModelOf(::SupportViewModel)
 
     single<suspend (String) -> String>(named("asset_reader")) {
         { fileName ->

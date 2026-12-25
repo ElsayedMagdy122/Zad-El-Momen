@@ -50,9 +50,20 @@ data class SettingsUiState(
     )
 
     data class SettingsSectionUiState(
+        val category: SettingsCategory,
+        val icon: DrawableResource,
         val title: UiText,
         val items: List<SettingsItemUiState>
     )
+
+    enum class SettingsCategory {
+        GENERAL,
+        PRAYER,
+        QURAN,
+        SUPPORT,
+        LEGAL,
+        GROWTH
+    }
 
     data class SettingsItemUiState(
         val icon: DrawableResource,
@@ -127,7 +138,8 @@ data class SettingsUiState(
         PRIVACY_POLICY,
         CONTACT_US,
         COMPANION,
-        WIDGET
+        WIDGET,
+        SUPPORT
     }
 
     enum class QuranFontSize(val resId: StringResource, val sizeSp: Int) {
