@@ -31,6 +31,13 @@ interface AlarmScheduler {
      * Checks if the platform has granted permission to schedule exact alarms.
      */
     fun hasPermission(): Boolean
+
+    /**
+     * Maximum number of days ahead to keep in the rolling prayer alarm window.
+     * Android supports hundreds of alarms (default 7 days); iOS caps pending local notifications at 64.
+     */
+    val maxScheduleDays: Int
+        get() = 7
 }
 
 

@@ -2,7 +2,6 @@ package dev.sayed.mehrabalmomen.data.di
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.sayed.mehrabalmomen.data.platform.system.IosImageCompressor
 import dev.sayed.mehrabalmomen.domain.repository.platform.ImageCompressor
 import dev.sayed.mehrabalmomen.domain.repository.platform.WidgetSync
@@ -49,7 +48,6 @@ actual val platformDataModule: Module = module {
     single<AppDatabase> {
         getDatabaseBuilder()
             .addCallback(roomDatabaseCallback)
-            .setDriver(BundledSQLiteDriver())
             .fallbackToDestructiveMigration(true)
             .build()
     }

@@ -161,7 +161,7 @@ class IosAudioPlayer : AudioPlayer {
     }
 
     override fun setVolume(volume: Float) {
-        // No-op for iOS AVPlayer in this configuration
+        avPlayer.volume = volume.coerceIn(0f, 1f)
     }
 
     override fun release() {

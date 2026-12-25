@@ -13,15 +13,20 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.readBytes
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.Default
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import platform.Foundation.NSData
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
+import platform.Foundation.create
+import platform.Foundation.writeToURL
 
 class IosQuranAudioReadersRepositoryImpl(
     private val readersRemoteDataSource: QuranAudioReadersRemoteDataSource,
@@ -88,7 +93,19 @@ class IosQuranAudioReadersRepositoryImpl(
                 )
                 val fileName = "reciter_${reciter.id}_surah_$surahId.mp3"
                 val fileUrl = documentsDirectory?.URLByAppendingPathComponent(fileName)
-                val filePath = fileUrl?.path
+                val filePath = fileUrl?.path ?: throw IllegalStateException("Could not resolve Documents directory")
+
+                val nsData = if (bytes.isEmpty()) {
+                    NSData()
+                } else {
+                    bytes.usePinned { pinned ->
+                        NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong())
+                    }
+                }
+                val saved = nsData.writeToURL(fileUrl, atomically = true)
+                if (!saved) {
+                    throw IllegalStateException("Failed to write audio file to $filePath")
+                }
 
                 downloadedReciterDao.insertDownloadedReciter(
                     DownloadedReciterEntity(
@@ -98,7 +115,7 @@ class IosQuranAudioReadersRepositoryImpl(
                         nameEn = reciter.nameEn,
                         rewayaName = reciter.rewaya?.nameAr ?: "",
                         baseAudioUrl = reciter.baseAudioUrl,
-                        localFilePath = filePath ?: ""
+                        localFilePath = filePath
                     )
                 )
                 statusFlow.value = DownloadStatus(100, DownloadStatus.State.COMPLETED)

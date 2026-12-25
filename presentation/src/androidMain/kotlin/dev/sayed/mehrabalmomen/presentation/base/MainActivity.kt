@@ -50,7 +50,6 @@ fun AppRoot(settingsRepository: SettingsRepository, onReady: () -> Unit) {
 
     val currentSettings = appSettingsDelegate
     val language = currentSettings?.language ?: AppSettings.Language.ARABIC
-    setAppLocale(language)
 
     LaunchedEffect(currentSettings) {
         if (currentSettings != null) {
@@ -59,6 +58,10 @@ fun AppRoot(settingsRepository: SettingsRepository, onReady: () -> Unit) {
     }
 
     if (currentSettings == null) return
+
+    LaunchedEffect(language) {
+        setAppLocale(language)
+    }
 
     val isDark = when (currentSettings.theme) {
         AppSettings.Theme.SYSTEM -> isSystemInDarkTheme()

@@ -87,6 +87,9 @@ fun HomeScreen(
                 onNotificationClick = {
                     navController.navigate(Route.NotificationsScreen)
                 },
+                onSupportClick = {
+                    navController.navigate(Route.SupportScreen)
+                },
                 onLocationClick = viewModel::onClickLocation
             )
         }

@@ -80,9 +80,7 @@ object IosLocationService {
                 .requestAuthorizationWithOptions(
                     UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge
                 ) { granted, _ ->
-                    if (granted) {
-                        platform.Foundation.NSUserDefaults.standardUserDefaults.setBool(true, "ios_notification_permission_granted")
-                    }
+                    platform.Foundation.NSUserDefaults.standardUserDefaults.setBool(granted, "ios_notification_permission_granted")
                     if (cont.isActive) cont.resume(granted)
                 }
         }

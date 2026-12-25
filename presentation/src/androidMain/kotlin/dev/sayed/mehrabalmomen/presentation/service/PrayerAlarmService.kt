@@ -104,20 +104,23 @@ class PrayerAlarmService : Service() {
 
         playAzan()
 
-        try {
-            val azanActivityIntent = Intent(this, AzanActivity::class.java).apply {
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                )
-                putExtra(PRAYER_NAME_KEY, prayerName)
-                putExtra(PRAYER_TIME_MILLIS_KEY, prayerTimeMillis)
+        val alreadyLaunched = intent?.getBooleanExtra(EXTRA_ACTIVITY_LAUNCHED, false) ?: false
+        if (!alreadyLaunched) {
+            try {
+                val azanActivityIntent = Intent(this, AzanActivity::class.java).apply {
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                    )
+                    putExtra(PRAYER_NAME_KEY, prayerName)
+                    putExtra(PRAYER_TIME_MILLIS_KEY, prayerTimeMillis)
+                }
+                startActivity(azanActivityIntent)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to launch AzanActivity directly from PrayerAlarmService", e)
             }
-            startActivity(azanActivityIntent)
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to launch AzanActivity directly from PrayerAlarmService", e)
         }
 
         return START_NOT_STICKY
@@ -368,6 +371,7 @@ class PrayerAlarmService : Service() {
     }
 
     companion object {
+        const val EXTRA_ACTIVITY_LAUNCHED = "EXTRA_ACTIVITY_LAUNCHED"
         private const val TAG = "AZAN_DEBUG"
         private const val DEFAULT_MOAZEN = "azan_makkah"
         private const val NOTIFICATION_ID = 1001

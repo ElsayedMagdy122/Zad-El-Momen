@@ -27,6 +27,7 @@ import dev.sayed.mehrabalmomen.design_system.color.darkThemeColors
 import dev.sayed.mehrabalmomen.design_system.color.lightThemeColors
 import dev.sayed.mehrabalmomen.design_system.component.AppBar
 import dev.sayed.mehrabalmomen.design_system.theme.Theme
+import dev.sayed.mehrabalmomen.presentation.base.LocalIsDarkTheme
 import dev.sayed.mehrabalmomen.presentation.base.localizedString
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -54,7 +55,7 @@ import zadelmomen.presentation.generated.resources.privacy_short_not_collect_des
 @Composable
 fun PrivacyAnPolicyScreen(
     navController: NavController,
-    isDarkTheme: Boolean = false
+    isDarkTheme: Boolean = LocalIsDarkTheme.current
 ) {
     val colors = if (isDarkTheme) darkThemeColors else lightThemeColors
     val bodyTextColor = colors.semantic.shadeTertiary

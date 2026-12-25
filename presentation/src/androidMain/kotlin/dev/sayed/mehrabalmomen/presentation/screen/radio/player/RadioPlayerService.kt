@@ -76,7 +76,6 @@ class RadioPlayerService : Service() {
     override fun onDestroy() {
         serviceScope.cancel()
         audioPlayer.stop()
-        audioPlayer.release()
         super.onDestroy()
     }
 

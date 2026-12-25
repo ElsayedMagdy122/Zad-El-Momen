@@ -36,15 +36,17 @@ class PrayerSchedulingUseCase(
     private val rescheduleMutex = Mutex()
 
     /**
-     * Re-calculates and schedules all prayer alarms for a rolling window of 7 days ahead (today + 6 days).
+     * Re-calculates and schedules prayer alarms for the platform's rolling window
+     * (e.g. 7 days on Android, 5 days on iOS to stay comfortably below the 64-notification cap).
      * Scheduling a multi-day rolling window ensures prayer alarms remain set even if midnight rollover triggers
      * are delayed by system Doze or background execution restrictions.
      */
     suspend fun rescheduleTodayPrayerAlarms(): RescheduleResult = rescheduleMutex.withLock {
         val today = Clock.System.todayIn(TimeZone.Companion.currentSystemDefault())
+        val daysToSchedule = schedulerRepository.getMaxScheduleDays().coerceIn(1, 7)
         val allAlarms = mutableListOf<PrayerAlarm>()
 
-        for (dayOffset in 0..6) {
+        for (dayOffset in 0 until daysToSchedule) {
             val date = today.plus(dayOffset, DateTimeUnit.DAY)
             val prayers = getDailyPrayers(date)
             val alarms = setupAlarmsForDate(prayers, dayOffset)

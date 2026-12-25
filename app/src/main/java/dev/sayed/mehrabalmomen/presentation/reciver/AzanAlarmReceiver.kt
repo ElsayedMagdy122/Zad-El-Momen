@@ -2,6 +2,7 @@ package dev.sayed.mehrabalmomen.presentation.reciver
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -50,9 +51,39 @@ class AzanAlarmReceiver : BroadcastReceiver() {
             null
         }
 
+        // 1. Immediately launch AzanActivity using the AlarmManager receiver exemption (best for Android 14+ lockscreen UI)
+        val activityLaunched = try {
+            val azanIntent = Intent(context, AzanActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                )
+                putExtra(PRAYER_NAME_KEY, prayerName)
+                putExtra(PRAYER_TIME_MILLIS_KEY, prayerTimeMillis)
+            }
+            val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ActivityOptions.makeBasic().apply {
+                    setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                    )
+                }.toBundle()
+            } else {
+                null
+            }
+            context.startActivity(azanIntent, options)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Direct AzanActivity launch from receiver failed for $prayerName", e)
+            false
+        }
+
+        // 2. Start the foreground service to play Azan audio and hold notification (with fallback if blocked)
         val serviceIntent = Intent(context, PrayerAlarmService::class.java).apply {
             putExtra(PRAYER_NAME_KEY, prayerName)
             putExtra(PRAYER_TIME_MILLIS_KEY, prayerTimeMillis)
+            putExtra(PrayerAlarmService.EXTRA_ACTIVITY_LAUNCHED, activityLaunched)
         }
 
         try {

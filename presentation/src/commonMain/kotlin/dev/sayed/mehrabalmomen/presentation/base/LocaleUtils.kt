@@ -1,5 +1,6 @@
 package dev.sayed.mehrabalmomen.presentation.base
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import dev.sayed.mehrabalmomen.domain.model.AppSettings
 
@@ -7,6 +8,12 @@ val LocalAppLocale = compositionLocalOf { AppSettings.Language.ARABIC }
 val LocalIsDarkTheme = compositionLocalOf { false }
 
 expect fun setAppLocale(language: AppSettings.Language)
+
+@Composable
+expect fun ProvideAppLocale(
+    language: AppSettings.Language,
+    content: @Composable () -> Unit
+)
 
 fun String.toLocalizedDigits(language: AppSettings.Language): String {
     return if (language == AppSettings.Language.ARABIC) {

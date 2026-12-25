@@ -23,6 +23,8 @@ class PrayerAlarmRepositoryImpl(
         return RescheduleResult.Success
     }
 
+    override fun getMaxScheduleDays(): Int = alarmScheduler.maxScheduleDays
+
     private fun scheduleEnabledPrayerAlarms(prayers: List<PrayerAlarm>) {
         prayers.forEach { prayer ->
             val task = AlarmTask.Prayer(prayer.name.name, prayer.timeMillis)
